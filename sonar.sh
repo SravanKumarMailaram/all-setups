@@ -12,3 +12,57 @@ su - sonar
 #run this on server manually
 #sh /opt/sonarqube-8.9.6.50800/bin/linux/sonar.sh start
 #echo "user=admin & password=admin"
+
+
+
+
+#!/bin/bash
+set -e
+
+# Install Java and dependencies
+dnf install java-21-amazon-corretto-devel wget unzip -y
+
+# Configure Elasticsearch
+sysctl -w vm.max_map_count=524288
+echo "vm.max_map_count=524288" > /etc/sysctl.d/99-sonarqube.conf
+
+# Download SonarQube
+cd /opt/
+wget -q https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-26.12.0.136340.zip
+unzip -q sonarqube-26.12.0.136340.zip
+mv sonarqube-26.12.0.136340 sonarqube
+
+# Create sonar user
+useradd -r -s /sbin/nologin sonar
+
+# Set permissions
+chown -R sonar:sonar /opt/sonarqube
+
+# Configure systemd service
+cat > /etc/systemd/system/sonarqube.service <<'EOF'
+[Unit]
+Description=SonarQube Service
+After=network.target
+
+[Service]
+Type=forking
+User=sonar
+Group=sonar
+ExecStart=/opt/sonarqube/bin/linux-x86-64/sonar.sh start
+ExecStop=/opt/sonarqube/bin/linux-x86-64/sonar.sh stop
+LimitNOFILE=131072
+LimitNPROC=8192
+Restart=on-failure
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+# Start SonarQube
+systemctl daemon-reload
+systemctl enable sonarqube
+systemctl start sonarqube
+
+echo "SonarQube installation completed!"
+echo "URL: http://YOUR_PUBLIC_IP:9000"
