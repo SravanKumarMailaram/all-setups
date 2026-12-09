@@ -13,8 +13,29 @@ su - sonar
 #sh /opt/sonarqube-8.9.6.50800/bin/linux/sonar.sh start
 #echo "user=admin & password=admin"
 
+GEMINI AI : FIXED SCRIPT
+#!/bin/bash
+set -e
+
+# 1. Increase vm.max_map_count for Elasticsearch
+sysctl -w vm.max_map_count=262144
+grep -q "^vm.max_map_count=" /etc/sysctl.conf || echo "vm.max_map_count=262144" >> /etc/sysctl.conf
+
+# 2. Install Java 11 (required for SonarQube 8.9.6) and unzip
+yum install -y java-11-amazon-corretto unzip wget
+
+# 3. Create sonar user and extract SonarQube in /opt
+id -u sonar &>/dev/null || useradd sonar
+cd /opt
+wget -q -c https://binaries.sonarsource.com/Distribution/sonarqube/sonarqube-8.9.6.50800.zip
+unzip -q -o sonarqube-8.9.6.50800.zip
+chown -R sonar:sonar /opt/sonarqube-8.9.6.50800
+
+# 4. Start SonarQube as the sonar user using the linux-x86-64 script
+su - sonar -c "/opt/sonarqube-8.9.6.50800/bin/linux-x86-64/sonar.sh start"
 
 
+ChatGPT : NEW SCRIPT
 
 #!/bin/bash
 set -e
